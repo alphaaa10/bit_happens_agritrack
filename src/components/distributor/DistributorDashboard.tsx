@@ -2,17 +2,21 @@ import React, { useState, useEffect } from 'react';
 import { Package, Check, X, Star, MessageSquare, Send } from 'lucide-react';
 import { Batch } from '../../types';
 import { DataManager } from '../../utils/dataManager';
+import { useI18n, LanguageSwitcher } from '../../i18n';
+import { QRCodeCanvas } from 'qrcode.react';
 
 interface DistributorDashboardProps {
   onBack: () => void;
 }
 
 export function DistributorDashboard({ onBack }: DistributorDashboardProps) {
+  const { t } = useI18n();
   const [pendingBatches, setPendingBatches] = useState<Batch[]>([]);
   const [approvedBatches, setApprovedBatches] = useState<Batch[]>([]);
   const [selectedBatch, setSelectedBatch] = useState<string | null>(null);
   const [qualityRating, setQualityRating] = useState(5);
   const [comments, setComments] = useState('');
+  const [visibleQrBatches, setVisibleQrBatches] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     DataManager.initializeData();
@@ -51,6 +55,30 @@ export function DistributorDashboard({ onBack }: DistributorDashboardProps) {
     alert(`Batch ${batchId} sent to retailer`);
   };
 
+  const toggleQrForBatch = (batchId: string) => {
+    setVisibleQrBatches((prev) => {
+      const next = new Set(prev);
+      if (next.has(batchId)) {
+        next.delete(batchId);
+      } else {
+        next.add(batchId);
+      }
+      return next;
+    });
+  };
+
+  const downloadQr = (batchId: string) => {
+    const canvas = document.getElementById(`qr-${batchId}`) as HTMLCanvasElement | null;
+    if (!canvas) return;
+    const pngUrl = canvas.toDataURL('image/png');
+    const link = document.createElement('a');
+    link.href = pngUrl;
+    link.download = `${batchId}-qr.png`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   const renderStars = (rating: number, onRatingChange?: (rating: number) => void) => {
     return (
       <div className="flex space-x-1">
@@ -77,14 +105,17 @@ export function DistributorDashboard({ onBack }: DistributorDashboardProps) {
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center">
               <Package className="h-8 w-8 text-blue-600 mr-3" />
-              <h1 className="text-xl font-semibold text-gray-900">Distributor Dashboard</h1>
+              <h1 className="text-xl font-semibold text-gray-900">{t('distributor.title')}</h1>
             </div>
-            <button
-              onClick={onBack}
-              className="text-gray-500 hover:text-gray-700 font-medium"
-            >
-              Change Role
-            </button>
+            <div className="flex items-center gap-3">
+              <LanguageSwitcher />
+              <button
+                onClick={onBack}
+                className="text-gray-500 hover:text-gray-700 font-medium"
+              >
+                {t('common.changeRole')}
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -94,8 +125,8 @@ export function DistributorDashboard({ onBack }: DistributorDashboardProps) {
           {/* Incoming Batches (Approval Queue) */}
           <div className="bg-white rounded-lg shadow-md">
             <div className="p-6 border-b border-gray-200">
-              <h2 className="text-lg font-semibold text-gray-900">Incoming Batches</h2>
-              <p className="text-sm text-gray-600">Awaiting approval ({pendingBatches.length})</p>
+              <h2 className="text-lg font-semibold text-gray-900">{t('distributor.incomingBatches')}</h2>
+              <p className="text-sm text-gray-600">{t('distributor.awaitingApproval')} ({pendingBatches.length})</p>
             </div>
             <div className="p-6">
               {pendingBatches.length === 0 ? (
@@ -106,9 +137,9 @@ export function DistributorDashboard({ onBack }: DistributorDashboardProps) {
                     <div key={batch.id} className="border border-gray-200 rounded-lg p-4">
                       <div className="flex justify-between items-start mb-3">
                         <div>
-                          <h3 className="font-semibold text-gray-900">{batch.product} - {batch.variety}</h3>
+                          <h3 className="font-semibold text-gray-900">{t(`products.${batch.product}`)} - {batch.variety}</h3>
                           <p className="text-sm text-gray-600">Farmer: {batch.farmerName}</p>
-                          <p className="text-sm text-gray-600">Quantity: {batch.quantity}{batch.unit}</p>
+                          <p className="text-sm text-gray-600">{t('table.quantity')}: {batch.quantity}{batch.unit}</p>
                           <p className="text-sm text-gray-600">Location: {batch.farmLocation}</p>
                         </div>
                         <span className="text-xs font-mono bg-gray-100 px-2 py-1 rounded">{batch.id}</span>
@@ -173,7 +204,7 @@ export function DistributorDashboard({ onBack }: DistributorDashboardProps) {
                             }}
                             className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors"
                           >
-                            Review Batch
+                            {t('distributor.reviewBatch')}
                           </button>
                         </div>
                       )}
@@ -187,8 +218,8 @@ export function DistributorDashboard({ onBack }: DistributorDashboardProps) {
           {/* Approved Inventory */}
           <div className="bg-white rounded-lg shadow-md">
             <div className="p-6 border-b border-gray-200">
-              <h2 className="text-lg font-semibold text-gray-900">Approved Inventory</h2>
-              <p className="text-sm text-gray-600">Ready for shipment ({approvedBatches.length})</p>
+              <h2 className="text-lg font-semibold text-gray-900">{t('distributor.approvedInventory')}</h2>
+              <p className="text-sm text-gray-600">{t('distributor.readyForShipment')} ({approvedBatches.length})</p>
             </div>
             <div className="p-6">
               {approvedBatches.length === 0 ? (
@@ -199,9 +230,9 @@ export function DistributorDashboard({ onBack }: DistributorDashboardProps) {
                     <div key={batch.id} className="border border-gray-200 rounded-lg p-4">
                       <div className="flex justify-between items-start mb-3">
                         <div>
-                          <h3 className="font-semibold text-gray-900">{batch.product} - {batch.variety}</h3>
+                          <h3 className="font-semibold text-gray-900">{t(`products.${batch.product}`)} - {batch.variety}</h3>
                           <p className="text-sm text-gray-600">Farmer: {batch.farmerName}</p>
-                          <p className="text-sm text-gray-600">Quantity: {batch.quantity}{batch.unit}</p>
+                          <p className="text-sm text-gray-600">{t('table.quantity')}: {batch.quantity}{batch.unit}</p>
                           {batch.qualityRating && (
                             <div className="flex items-center mt-1">
                               {renderStars(batch.qualityRating)}
@@ -218,14 +249,39 @@ export function DistributorDashboard({ onBack }: DistributorDashboardProps) {
                             Ready to Ship
                           </span>
                         </div>
-                        <button
-                          onClick={() => sendToRetailer(batch.id)}
-                          className="flex items-center bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors"
-                        >
-                          <Send className="h-4 w-4 mr-2" />
-                          Send to Retailer
-                        </button>
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => toggleQrForBatch(batch.id)}
+                            className="text-gray-700 hover:text-gray-900 px-3 py-2 rounded-lg text-sm font-medium transition-colors border border-gray-300"
+                          >
+                            {visibleQrBatches.has(batch.id) ? 'Hide QR' : 'Show QR'}
+                          </button>
+                          <button
+                            onClick={() => sendToRetailer(batch.id)}
+                            className="flex items-center bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+                          >
+                            <Send className="h-4 w-4 mr-2" />
+                            {t('distributor.sendToRetailer')}
+                          </button>
+                        </div>
                       </div>
+
+                      {visibleQrBatches.has(batch.id) && (
+                        <div className="mt-4 p-3 border rounded-lg bg-gray-50">
+                          <div className="flex items-center gap-4">
+                            <QRCodeCanvas id={`qr-${batch.id}`} value={batch.id} size={128} includeMargin />
+                            <div>
+                              <p className="text-sm text-gray-700 mb-2">Batch ID: <span className="font-mono">{batch.id}</span></p>
+                              <button
+                                onClick={() => downloadQr(batch.id)}
+                                className="bg-gray-800 hover:bg-black text-white px-3 py-2 rounded-md text-sm"
+                              >
+                                Download QR
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>

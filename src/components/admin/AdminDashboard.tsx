@@ -2,12 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { Settings, BarChart3, Users, Package, TrendingUp, CheckCircle } from 'lucide-react';
 import { Batch, User } from '../../types';
 import { DataManager } from '../../utils/dataManager';
+import { useI18n, LanguageSwitcher } from '../../i18n';
 
 interface AdminDashboardProps {
   onBack: () => void;
 }
 
 export function AdminDashboard({ onBack }: AdminDashboardProps) {
+  const { t } = useI18n();
   const [batches, setBatches] = useState<Batch[]>([]);
   const [users, setUsers] = useState<User[]>([]);
   const [activeView, setActiveView] = useState<'overview' | 'batches' | 'users' | 'analytics'>('overview');
@@ -29,7 +31,7 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
 
   const statusStats = getStatusStats();
   const totalBatches = batches.length;
-  const verifiedBatches = batches.filter(b => b.timeline.some(t => t.verified)).length;
+  const verifiedBatches = batches.filter(b => b.timeline.some(ti => ti.verified)).length;
 
   const renderOverview = () => (
     <div className="space-y-6">
@@ -38,7 +40,7 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
           <div className="flex items-center">
             <Package className="h-8 w-8 text-blue-600 mr-3" />
             <div>
-              <p className="text-sm text-gray-600">Total Batches</p>
+              <p className="text-sm text-gray-600">{t('admin.totalBatches')}</p>
               <p className="text-2xl font-bold text-gray-900">{totalBatches}</p>
             </div>
           </div>
@@ -48,7 +50,7 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
           <div className="flex items-center">
             <CheckCircle className="h-8 w-8 text-green-600 mr-3" />
             <div>
-              <p className="text-sm text-gray-600">Verified Batches</p>
+              <p className="text-sm text-gray-600">{t('admin.verifiedBatches')}</p>
               <p className="text-2xl font-bold text-gray-900">{verifiedBatches}</p>
             </div>
           </div>
@@ -58,7 +60,7 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
           <div className="flex items-center">
             <Users className="h-8 w-8 text-purple-600 mr-3" />
             <div>
-              <p className="text-sm text-gray-600">Active Users</p>
+              <p className="text-sm text-gray-600">{t('admin.activeUsers')}</p>
               <p className="text-2xl font-bold text-gray-900">{users.length}</p>
             </div>
           </div>
@@ -68,7 +70,7 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
           <div className="flex items-center">
             <TrendingUp className="h-8 w-8 text-orange-600 mr-3" />
             <div>
-              <p className="text-sm text-gray-600">Completion Rate</p>
+              <p className="text-sm text-gray-600">{t('admin.completionRate')}</p>
               <p className="text-2xl font-bold text-gray-900">{Math.round((verifiedBatches / totalBatches) * 100) || 0}%</p>
             </div>
           </div>
@@ -76,7 +78,7 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
       </div>
 
       <div className="bg-white rounded-lg shadow-md p-6">
-        <h3 className="text-lg font-semibold text-gray-900 mb-4">Status Distribution</h3>
+        <h3 className="text-lg font-semibold text-gray-900 mb-4">{t('admin.statusDistribution')}</h3>
         <div className="space-y-3">
           {Object.entries(statusStats).map(([status, count]) => (
             <div key={status} className="flex items-center justify-between">
@@ -100,18 +102,18 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
   const renderBatches = () => (
     <div className="bg-white rounded-lg shadow-md">
       <div className="p-6 border-b border-gray-200">
-        <h3 className="text-lg font-semibold text-gray-900">All Batches</h3>
+        <h3 className="text-lg font-semibold text-gray-900">{t('admin.allBatches')}</h3>
       </div>
       <div className="p-6">
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
               <tr className="border-b border-gray-200">
-                <th className="text-left py-3 px-4 font-medium text-gray-700">Batch ID</th>
-                <th className="text-left py-3 px-4 font-medium text-gray-700">Product</th>
-                <th className="text-left py-3 px-4 font-medium text-gray-700">Farmer</th>
-                <th className="text-left py-3 px-4 font-medium text-gray-700">Status</th>
-                <th className="text-left py-3 px-4 font-medium text-gray-700">Created</th>
+                <th className="text-left py-3 px-4 font-medium text-gray-700">{t('table.batchId')}</th>
+                <th className="text-left py-3 px-4 font-medium text-gray-700">{t('table.product')}</th>
+                <th className="text-left py-3 px-4 font-medium text-gray-700">{t('admin.farmer')}</th>
+                <th className="text-left py-3 px-4 font-medium text-gray-700">{t('table.status')}</th>
+                <th className="text-left py-3 px-4 font-medium text-gray-700">{t('admin.created')}</th>
               </tr>
             </thead>
             <tbody>
@@ -144,14 +146,17 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center">
               <Settings className="h-8 w-8 text-gray-600 mr-3" />
-              <h1 className="text-xl font-semibold text-gray-900">Admin Dashboard</h1>
+              <h1 className="text-xl font-semibold text-gray-900">{t('admin.title')}</h1>
             </div>
-            <button
-              onClick={onBack}
-              className="text-gray-500 hover:text-gray-700 font-medium"
-            >
-              Change Role
-            </button>
+            <div className="flex items-center gap-3">
+              <LanguageSwitcher />
+              <button
+                onClick={onBack}
+                className="text-gray-500 hover:text-gray-700 font-medium"
+              >
+                {t('common.changeRole')}
+              </button>
+            </div>
           </div>
         </div>
       </div>
